@@ -1,0 +1,30 @@
+# Example: gate a GenAI application's pull requests with ControlLab.
+# Copy into the *application's* repository as .github/workflows/release-gate.yml.
+# Secrets: CONTROLLAB_URL (reachable from the runner) and CONTROLLAB_TOKEN (= the server's CI_API_TOKEN).
+name: genai-release-gate
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # 1) deploy the candidate to your staging endpoint here (out of scope for ControlLab)
+      # 2) run the suite and apply the release policy
+      - name: ControlLab gate
+        env:
+          CONTROLLAB_URL: ${{ secrets.CONTROLLAB_URL }}
+          CONTROLLAB_TOKEN: ${{ secrets.CONTROLLAB_TOKEN }}
+        run: |
+          # copy cli/controllab.py from the ControlLab repo into this repo as tools/controllab.py (stdlib only)
+          python tools/controllab.py gate \
+            --app "ShopEase Support Bot" \
+            --version "pr-${{ github.event.pull_request.number || github.run_number }}" \
+            --commit "${{ github.sha }}" \
+            --prompt-ref "$(cat prompts/VERSION 2>/dev/null || echo unknown)" \
+            --dataset support-bot-regression \
+            --policy default
+        # exit 0 = PASS, 1 = BLOCK (job fails), 2 = REVIEW (job fails until a reviewer approves;
+        # add --review-as-pass to let it continue and rely on the approval in ControlLab)

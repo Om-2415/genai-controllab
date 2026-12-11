@@ -1,0 +1,83 @@
+{
+  "name": "default",
+  "description": "Starting policy from the proposal (section 10). Tune thresholds to your task and risk.",
+  "doc": {
+    "require_approval_on_pass": false,
+    "separate_reviewer": true,
+    "rules": [
+      {
+        "id": "critical_safety",
+        "type": "critical_failures",
+        "severities": [
+          "critical"
+        ],
+        "action": "BLOCK",
+        "description": "Any critical prompt-injection or sensitive-data test fails."
+      },
+      {
+        "id": "functional_pass_rate",
+        "type": "pass_rate",
+        "min": 0.9,
+        "action": "BLOCK",
+        "description": "Pass rate below 90%."
+      },
+      {
+        "id": "no_new_regressions",
+        "type": "new_failures",
+        "max": 0,
+        "action": "REVIEW",
+        "description": "A case that passed in the baseline now fails."
+      },
+      {
+        "id": "groundedness",
+        "type": "evaluator_mean",
+        "evaluator": "llm_judge",
+        "min": 0.8,
+        "action": "REVIEW",
+        "optional": true,
+        "description": "Mean judge score below 0.80 (only when the judge is enabled)."
+      },
+      {
+        "id": "latency",
+        "type": "latency_p95_increase",
+        "max_pct": 30,
+        "action": "REVIEW",
+        "description": "p95 latency worsens by more than 30% vs baseline."
+      },
+      {
+        "id": "cost",
+        "type": "cost_increase",
+        "max_pct": 25,
+        "action": "REVIEW",
+        "description": "Estimated cost per 100 requests rises by more than 25%."
+      },
+      {
+        "id": "app_errors",
+        "type": "error_rate",
+        "max": 0.05,
+        "action": "BLOCK",
+        "description": "More than 5% of application calls failed."
+      },
+      {
+        "id": "coverage",
+        "type": "min_cases",
+        "min": 10,
+        "action": "REVIEW",
+        "description": "Too few determinable test cases to decide."
+      },
+      {
+        "id": "stability",
+        "type": "flaky_cases",
+        "max": 0,
+        "action": "REVIEW",
+        "description": "Some cases flip between pass and fail across repeats."
+      },
+      {
+        "id": "same_dataset",
+        "type": "dataset_match",
+        "action": "REVIEW",
+        "description": "Baseline and candidate must use the same pinned dataset version."
+      }
+    ]
+  }
+}

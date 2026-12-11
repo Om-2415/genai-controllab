@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: controllab
+      POSTGRES_PASSWORD: controllab
+      POSTGRES_DB: controllab
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U controllab"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://controllab:controllab@db:5432/controllab
+      EXECUTION_MODE: worker
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "worker.main"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://controllab:controllab@db:5432/controllab
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  demo-app:
+    build: ./demo_app
+    ports:
+      - "9000:9000"
+
+  rag-app:
+    build: ./rag_app
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      RAG_MODE: ${RAG_MODE:-auto}
+    ports:
+      - "9100:9100"
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:
